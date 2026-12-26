@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Team Hub</title>
+<meta name="claude:search" content="An FRC robotics team app with three sections in a dark navy and green look. Picks: a shared alliance selection pick list with drag ranking, do-not-pick reasons, team comparison and a live selection board. Build: a build season tracker for tasks and parts by subteam with deadlines. Practice: a drive practice stopwatch that logs cycle times, misses and breakdowns and shows whether drivers are improving.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Team Hub">
+<meta name="theme-color" content="#191e2b">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#191e2b;--card:#262c39;--fill:#363e4d;--line:#3d4555;--ink:#f3f5f8;--dim:#abb4c3;--go:#22cfa0;--row:#1f6f5c;--red:#ff7a64;--blue:#5ab2ff;--warn:#ffc83d}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:0;border-radius:9px;background:var(--fill);font-weight:600;cursor:pointer;touch-action:manipulation}
+button.main{background:var(--go);color:#07281f}button.bad{color:var(--red)}button:disabled{opacity:.4;cursor:default}
+input,textarea,select{width:100%;font-size:16px;border:1px solid var(--line);border-radius:9px;background:#1b202c;padding:9px 10px;min-height:44px}
+textarea{resize:vertical;display:block}:focus-visible{outline:3px solid var(--warn);outline-offset:1px}
+h1,h2,p{margin:0}h1{font-size:18px}h2{font-size:18px}label{font-weight:600;display:grid;gap:5px}a{color:var(--go)}
+.dim,small{color:var(--dim);font-size:14px;font-weight:400}.red{color:var(--red)}.go{color:var(--go)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,calc((100vw - 1100px)/2)) 8px;display:flex;align-items:center;gap:8px}
+#top div{flex:1}#top small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nav{position:fixed;z-index:5;inset:auto 0 0;background:#222836;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:6px}
+#nav button{flex:1;max-width:200px;background:none;color:var(--dim);display:grid;justify-items:center;gap:1px;font-size:14px;padding:4px}
+#nav button[aria-selected=true]{background:var(--fill);color:var(--ink)}#nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#nav [aria-selected=true] svg{color:var(--go)}
+main{display:grid;gap:12px;padding:12px max(12px,calc((100vw - 1100px)/2)) calc(96px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--card);border-radius:12px;padding:14px;display:grid;gap:10px;align-content:start}
+.hd,.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hd{justify-content:space-between}.bar>.x{flex:1}
+.seg{display:flex;background:#141926;border-radius:10px;padding:3px}.seg button{flex:1;background:none;padding:0 6px;font-size:15px;color:var(--dim)}.seg button[aria-pressed=true]{background:#e9edf3;color:#171c28}
+.two{display:grid;gap:12px}@media(min-width:820px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;background:var(--card)}.row:first-child{border-top:0}
+.row .b{flex:1;background:none;text-align:left;padding:4px 0;font-weight:600;overflow-wrap:anywhere}.row .b small{display:block}
+.row .num{width:26px;text-align:center;font-weight:700;color:var(--go);flex:none}
+.sq{width:44px;padding:0;flex:none}.grip{cursor:grab;touch-action:none;background:none;color:var(--dim);font-size:20px}.drag{background:var(--row);border-radius:9px;position:relative;z-index:2}
+.al{display:grid;grid-template-columns:26px repeat(3,minmax(0,1fr));gap:6px;align-items:center;font-variant-numeric:tabular-nums}.al b{color:var(--dim)}.al span{background:var(--fill);border-radius:7px;text-align:center;padding:7px 2px;min-height:37px}.al .c{background:#46506280;font-weight:700}.al .us{background:var(--go);color:#07281f;font-weight:700}.al.now{outline:2px solid var(--warn);outline-offset:3px;border-radius:7px}
+.cmp{display:grid;grid-template-columns:56px minmax(0,1fr) 54px;gap:8px;align-items:center;font-variant-numeric:tabular-nums}.cmp>:last-child{text-align:right}.track{height:18px;border-radius:4px;background:#141926;overflow:hidden}.track i{display:block;height:100%;background:var(--c,var(--go))}
+.big{font-size:44px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums}
+.ck{width:44px;height:44px;flex:none;padding:0;background:none;display:grid;place-items:center}.ck::before{content:"";width:24px;height:24px;border:2px solid var(--dim);border-radius:7px}.ck.doing::before{background:linear-gradient(90deg,var(--warn) 50%,#0000 50%);border-color:var(--warn)}.ck.done::before{background:var(--go);border-color:var(--go)}.is-done{text-decoration:line-through;color:var(--dim)}
+.rec{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rec button{min-height:96px;font-size:20px}.rec .miss{background:#7a3328}
+dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:16px;width:min(520px,calc(100vw - 20px));max-height:88dvh;overflow-y:auto}dialog::backdrop{background:#0b0e16cc}#dlgb,#dlgb form{display:grid;gap:12px}
+#toast{position:fixed;z-index:9;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#e9edf3;color:#171c28;border-radius:10px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;width:max-content;max-width:calc(100vw - 24px)}#toast button{background:#171c28;color:#fff;min-height:36px}
+</style></head><body>
+<header id="top"><div><h1>Team Hub</h1><small id="status" role="status">Saved on this device</small></div><button id="setup">Setup</button></header>
+<main id="page"></main>
+<nav id="nav" role="tablist" aria-label="Sections"></nav>
+<dialog id="dlg" aria-labelledby="dlgt"><div class="hd" style="margin-bottom:12px"><h2 id="dlgt"></h2><button id="dlgx">Close</button></div><div id="dlgb"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+// ---- Settings. This is the same Firebase project the Scout Ratings website uses, so one 6-digit team code works for both.
+const FIREBASE={apiKey:"AIzaSyBUVQ5_WP7bf5rp07tyGq88LtoLvxvM2wE",authDomain:"scout-rating-53ef7.firebaseapp.com",projectId:"scout-rating-53ef7",storageBucket:"scout-rating-53ef7.firebasestorage.app",messagingSenderId:"206970015736",appId:"1:206970015736:web:df37513f5521f49789100d"};
+const INSIDE=!!window.claude?.use;
+const $=id=>document.getElementById(id),load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},raw=k=>{try{return localStorage.getItem(k)||""}catch{return ""}};
+function h(tag,p={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(p)){if(v===undefined||v===false)continue;if(k in e&&k!=="style"&&k!=="list")e[k]=v;else e.setAttribute(k,v)}e.append(...kids.flat().filter(x=>x!==null&&x!==undefined&&x!==false&&x!==""));return e}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const day=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const nice=s=>/^\d{4}-\d\d-\d\d$/.test(s)?new Date(s+"T12:00").toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"}):"";
+const away=s=>Math.round((new Date(s+"T12:00")-new Date(day()+"T12:00"))/864e5);
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,f1=x=>x===null||x===undefined||!Number.isFinite(x)?"–":x.toFixed(1),plural=(n,w)=>n+" "+w+(n===1?"":"s");
+const txt=(v,n=300)=>v===null||v===undefined?"":String(v).slice(0,n),num=v=>v===null||v===undefined||v===""||!Number.isFinite(+v)?null:+v,dt=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:"";
+
+// ---- Shared data. Every item is its own record, kept on this device and sent when there is a connection.
+const CODE=INSIDE?"":raw("teamcode"),room="hub-"+(CODE||"solo")+"-";
+const one=(v,l,d)=>l.includes(v)?v:d;
+const CLEAN={
+ hubpicks:v=>({event:txt(v.event,40),team:num(v.team)||0,list:one(v.list,["first","second","dnp"],""),ord:num(v.ord)||0,reason:txt(v.reason),note:txt(v.note,1000),seq:num(v.seq)||0,out:!!v.out}),
+ hubtasks:v=>({title:txt(v.title),sub:txt(v.sub,40),due:dt(v.due),who:txt(v.who,80),note:txt(v.note,1000),status:one(v.status,["todo","doing","done"],"todo"),done:dt(v.done)}),
+ hubparts:v=>({name:txt(v.name),qty:num(v.qty)||1,vendor:txt(v.vendor,120),link:txt(v.link,600),cost:num(v.cost),sub:txt(v.sub,40),due:dt(v.due),status:one(v.status,["need","ordered","here"],"need")}),
+ hubruns:v=>({date:dt(v.date),at:num(v.at)||0,driver:txt(v.driver,60),secs:num(v.secs)||0,cycles:(Array.isArray(v.cycles)?v.cycles:[]).map(Number).filter(Number.isFinite).slice(0,500),oks:(Array.isArray(v.oks)?v.oks:[]).map(x=>x?1:0).slice(0,500),broke:(Array.isArray(v.broke)?v.broke:[]).map(x=>txt(x)).slice(0,50),note:txt(v.note,1000)}),
+ hubmeta:v=>({json:txt(v.json,200000)})};
+const KINDS=Object.keys(CLEAN),S={},dirty={};
+for(const k of KINDS){S[k]=new Map(Object.entries(load(room+k,{})).map(([i,v])=>[i,CLEAN[k](v||{})]));dirty[k]=load(room+k+"-wait",{})}
+let db=null,busy=false,again=false,blocked=false;
+const cache=k=>{const a=keep(room+k,Object.fromEntries(S[k]));keep(room+k+"-wait",dirty[k]);if(!a)toast("This browser couldn't save. Free up some space.")};
+function put(k,id,v){if(v)S[k].set(id,CLEAN[k](v));else S[k].delete(id);dirty[k][id]=newId();cache(k);flush();render()}
+const say=t=>$("status").textContent=t;
+const waiting=()=>KINDS.reduce((n,k)=>n+Object.keys(dirty[k]).length,0);
+function state(){if(blocked)return;say(!db?(INSIDE||CODE?"Connecting":"Saved on this device"):waiting()?"Sending "+plural(waiting(),"change"):"Live with your team")}
+async function flush(){
+ if(!db)return;if(busy){again=true;return}busy=true;state();
+ for(const k of KINDS)for(const[id,tag]of Object.entries(dirty[k])){
+  try{const v=S[k].get(id);if(v)await db.doc(k+"/"+id).set({...v});else await db.doc(k+"/"+id).delete();
+   if(dirty[k][id]===tag)delete dirty[k][id];else again=true;keep(room+k+"-wait",dirty[k])}
+  catch(e){busy=false;fail(e);return}}
+ busy=false;blocked=false;state();if(again){again=false;flush()}}
+function fail(e){const no=/permission|invalid_argument|denied|forbidden/i.test(String(e?.code)+" "+String(e?.message));blocked=true;
+ say(no?(INSIDE?"View only. Changes stay on this device":"Not shared yet: Firebase rules need an update"):"Sync problem. Saved on this device");if(!no)setTimeout(()=>{blocked=false;flush()},8000)}
+function receive(k,s){
+ const now=new Map();s.docs.forEach(d=>now.set(d.id,CLEAN[k](d.data()||{})));
+ if(s.metadata?.fromCache)for(const[i,v]of S[k])if(!now.has(i))now.set(i,v);
+ for(const id of Object.keys(dirty[k])){if(S[k].has(id))now.set(id,S[k].get(id));else now.delete(id)}
+ S[k]=now;cache(k);later()}
+let reports=[];
+async function connect(){
+ try{
+  if(INSIDE)db=await window.claude.use("db");
+  else if(CODE){
+   const u="https://www.gstatic.com/firebasejs/13.5.1/firebase-",[A,U,F]=await Promise.all([import(u+"app.js"),import(u+"auth.js"),import(u+"firestore.js")]),app=A.initializeApp(FIREBASE);
+   await U.signInAnonymously(U.getAuth(app));const fs=F.getFirestore(app),root="teams/"+CODE+"/";
+   db={doc:p=>({set:v=>F.setDoc(F.doc(fs,root+p),v),delete:()=>F.deleteDoc(F.doc(fs,root+p))}),collection:p=>({onSnapshot:(n,e)=>F.onSnapshot(F.collection(fs,root+p),{includeMetadataChanges:true},n,e)})}}
+ }catch{db=null;blocked=true;say("Offline. Saved on this device");addEventListener("online",()=>location.reload(),{once:true});return}
+ if(!db){blocked=INSIDE;if(INSIDE)say("Saved on this device");return}
+ for(const k of KINDS)db.collection(k).onSnapshot(s=>receive(k,s),fail);
+ if(!INSIDE)db.collection("reports").onSnapshot(s=>{reports=s.docs.map(d=>d.data());later()},()=>{});
+ state();flush()}
+
+// ---- Event, teams and scouting
+let us=+load("mm-team","10978")||10978,base=null,evRaw="",evNow=null;
+const meta=id=>{try{return JSON.parse(S.hubmeta.get(id)?.json||"null")}catch{return null}};
+const cleanEv=e=>e&&e.key&&Array.isArray(e.teams)?{key:txt(e.key,40).replace(/[^\w-]/g,""),name:txt(e.name,120),short:txt(e.short||e.name,80),teams:e.teams.map(t=>({n:num(t.n)||0,name:txt(t.name,80),rank:num(t.rank),rec:txt(t.rec,20),avg:num(t.avg),auto:num(t.auto)})).filter(t=>t.n>0).slice(0,120)}:null;
+function ev(){const j=S.hubmeta.get("event")?.json||"";if(!j)return base;if(j!==evRaw){evRaw=j;evNow=cleanEv(meta("event"))}return evNow||base}
+const T=n=>ev()?.teams.find(t=>t.n===n),nameOf=n=>T(n)?.name||"";
+function digest(list){const o={};for(const r of list){const t=num(r?.team);if(!t)continue;const a=o[t]??={n:0,d:[],v:[],e:[],au:[],te:[],broke:0,noshow:0,notes:[]};a.n++;
+  for(const[k,c]of[["d","Defense"],["v","Driving"],["e","Endgame"]])if(num(r.s?.[c]))a[k].push(num(r.s[c]));
+  if(num(r.auto)!==null)a.au.push(num(r.auto));if(num(r.tele)!==null)a.te.push(num(r.tele));if(r.broke==="Yes")a.broke++;if(r.showed==="No")a.noshow++;if(txt(r.note).trim())a.notes.push("Match "+txt(r.match,10)+": "+txt(r.note,160))}
+ for(const a of Object.values(o)){for(const k of["d","v","e","au","te"])a[k]=mean(a[k]);a.notes=a.notes.slice(-4)}return o}
+let scoutKey=null,scoutVal={};
+function scout(n){
+ const list=reports.length?reports:INSIDE?[]:load("ratings",[]),k=ev()?.key,use=Array.isArray(list)?list.filter(r=>!r.event||r.event===k):[];
+ const sig=reports.length+"|"+use.length+"|"+(S.hubmeta.get("scout")?.json.length||0)+"|"+k;
+ if(sig!==scoutKey||reports!==scout.r){scoutKey=sig;scout.r=reports;scoutVal=use.length?digest(use):meta("scout")||{}}
+ const s=scoutVal[n];return s&&typeof s==="object"?s:null}
+const rating=n=>{const s=scout(n);return s?mean([s.d,s.v,s.e].map(num).filter(x=>x!==null)):null};
+const facts=n=>{const t=T(n),r=rating(n);return[t?.rank?"Rank "+t.rank:"",t?.avg!==null&&t?.avg!==undefined?f1(t.avg)+" avg pts":"",r!==null?f1(r)+"/5 scouted":""].filter(Boolean).join(", ")||"No stats yet"};
+
+// ---- Page state
+const ui={tab:"picks",picks:"",mode:"rank",build:"tasks",sub:"",drv:"",cmp:[],...load("hub-ui",{})};
+const go=o=>{Object.assign(ui,o);keep("hub-ui",ui);render()};
+const seg=(k,opts)=>h("div",{className:"seg"},opts.map(([v,n])=>h("button",{"aria-pressed":String(ui[k]===v),onclick:()=>go({[k]:v})},n)));
+let hold=false,stale=false;
+function later(){if(hold||($("page").contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))){stale=true;return}render()}
+document.addEventListener("focusout",()=>setTimeout(()=>{if(stale)later()},60));
+let tt;function toast(m,undo){clearTimeout(tt);$("toast").replaceChildren(h("span",{},m),undo?h("button",{onclick:()=>{$("toast").hidden=true;undo()}},"Undo"):"");$("toast").hidden=false;tt=setTimeout(()=>$("toast").hidden=true,undo?7000:3500)}
+let draft=null;
+function sheet(title,...body){draft=null;$("dlgt").textContent=title;$("dlgb").replaceChildren(...body.flat().filter(Boolean));if(!$("dlg").open)$("dlg").showModal();$("dlg").scrollTop=0}
+$("dlgx").onclick=()=>$("dlg").close();$("dlg").onclick=e=>{if(e.target===$("dlg")&&!draft)$("dlg").close()};$("dlg").onclose=()=>{draft=null};
+const FORMS={};
+// One editor for tasks, parts and practice sessions.
+function edit(kind,id,v,fill){
+ const F=FORMS[kind],err=h("p",{className:"red",role:"alert"}),els={};
+ const fields=F.fields.map(([k,l,t,o])=>{const val=fill?.[k]??v[k]??"",i=t==="select"?h("select",{id:"f-"+k},o().map(([a,b])=>h("option",{value:a,selected:a===val},b))):t==="area"?h("textarea",{id:"f-"+k,rows:3}):h("input",{id:"f-"+k,type:t||"text",...(t==="number"?{min:0,step:"any",inputMode:"decimal"}:{}),...(o?{list:"l-"+k}:{})});
+  if(t!=="select")i.value=val;els[k]=i;return h("label",{},l,i,o&&t!=="select"?h("datalist",{id:"l-"+k},o().map(x=>h("option",{value:x}))):"")});
+ const form=h("form",{noValidate:true,onsubmit:e=>{e.preventDefault();const n={...v};for(const k in els)n[k]=els[k].value.trim();if(F.need&&!n[F.need])return err.textContent=F.why;put(kind,id||newId(),n);$("dlg").close();toast("Saved")}},fields,err,
+  h("div",{className:"bar"},h("button",{className:"main x"},"Save"),id?h("button",{type:"button",className:"bad",onclick:()=>{const old=S[kind].get(id);put(kind,id,null);$("dlg").close();toast("Deleted",()=>put(kind,id,old))}},"Delete"):""));
+ sheet((id?"Edit ":"New ")+F.name,F.top?.(v)||"",form);draft=()=>({kind,id,v,fill:Object.fromEntries(Object.entries(els).map(([k,e])=>[k,e.value]))})}
+
+// ---- Picks
+const pid=n=>ev().key+"-"+n,P=n=>S.hubpicks.get(pid(n))||CLEAN.hubpicks({event:ev().key,team:n}),setP=(n,o)=>put("hubpicks",pid(n),{...P(n),...o});
+const listOf=l=>{const a=ev().teams.map(t=>t.n).filter(n=>n!==us&&P(n).list===l);return l?a.sort((x,y)=>P(x).ord-P(y).ord||x-y):a.sort((x,y)=>(rating(y)??-1)-(rating(x)??-1)||(T(y).avg??-1)-(T(x).avg??-1)||(T(x).rank??999)-(T(y).rank??999)||x-y)};
+const LISTS=[["first","1st pick"],["second","2nd pick"],["dnp","Avoid"],["","Unsorted"]],LN={first:"1st pick list",second:"2nd pick list",dnp:"Do not pick","":"Unsorted"};
+function move(n,l){const old=P(n),a=listOf(l).filter(x=>x!==n);setP(n,{list:l,ord:a.length&&l?P(a[a.length-1]).ord+1024:1024});toast(n+(l?" moved to "+LN[l].toLowerCase():" is unsorted"),()=>put("hubpicks",pid(n),old))}
+function place(n,i){const a=listOf(ui.picks).filter(x=>x!==n),lo=i>0?P(a[i-1]).ord:null,hi=i<a.length?P(a[i]).ord:null;
+ let o=lo===null&&hi===null?1024:lo===null?hi-1024:hi===null?lo+1024:(lo+hi)/2;
+ if(lo!==null&&hi!==null&&!(hi-lo>1e-3)){a.splice(i,0,n);a.forEach((x,j)=>{S.hubpicks.set(pid(x),{...P(x),ord:(j+1)*1024});dirty.hubpicks[pid(x)]=newId()});cache("hubpicks");flush();return render()}
+ setP(n,{ord:o})}
+function dragRow(e,n,row){
+ const box=row.parentNode,rows=[...box.children],from=rows.indexOf(row),y0=e.clientY,sy=scrollY,mids=rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2}),H=row.offsetHeight;let to=from;hold=true;row.classList.add("drag");e.target.setPointerCapture(e.pointerId);
+ const mv=q=>{const dy=q.clientY-y0+scrollY-sy;row.style.transform=`translateY(${dy}px)`;const c=mids[from]+dy;to=mids.filter((m,i)=>i!==from&&m<c).length;rows.forEach((r,i)=>{if(r!==row)r.style.transform=i>from&&i<=to?`translateY(${-H}px)`:i<from&&i>=to?`translateY(${H}px)`:""});if(q.clientY>innerHeight-130)scrollBy(0,10);else if(q.clientY<90)scrollBy(0,-10)};
+ const end=q=>{e.target.onpointermove=e.target.onpointerup=e.target.onpointercancel=null;hold=false;if(q.type==="pointerup"&&to!==from)place(n,to);else render()};
+ e.target.onpointermove=mv;e.target.onpointerup=e.target.onpointercancel=end}
+function teamSheet(n){
+ const p=P(n),s=scout(n),t=T(n),why=h("input",{id:"t-why",value:p.reason,placeholder:"Such as: tips over in defense"}),note=h("textarea",{id:"t-note",rows:3,value:p.note});
+ const save=()=>{const q=P(n);if(q.reason!==why.value.trim()||q.note!==note.value.trim())setP(n,{reason:why.value.trim(),note:note.value.trim()})};why.onchange=note.onchange=save;
+ const L=[["Event rank",t?.rank??"–"],["Record",t?.rec||"–"],["Average points",f1(t?.avg)],["Average auto",f1(t?.auto)],...(s?[["Scouted driving",f1(num(s.v))+" / 5"],["Scouted defense",f1(num(s.d))+" / 5"],["Scouted endgame",f1(num(s.e))+" / 5"],["Breakdowns",s.broke+" in "+plural(s.n,"rating")],["No-shows",String(s.noshow)]]:[])];
+ sheet(n+" "+nameOf(n),h("div",{},L.map(([a,b])=>h("div",{className:"row"},h("span",{style:"flex:1"},a),h("b",{},String(b))))),s?.notes?.length?h("div",{},h("b",{},"Scout notes"),...s.notes.map(x=>h("p",{className:"dim"},txt(x)))):"",
+  n===us?h("p",{},"This is your team."):h("div",{},h("p",{style:"font-weight:600;margin-bottom:6px"},"Put on list"),h("div",{className:"bar"},LISTS.map(([l,x])=>h("button",{className:p.list===l?"main":"",onclick:()=>{save();if(P(n).list!==l)move(n,l);if(l==="dnp"&&!P(n).reason){teamSheet(n);$("t-why").focus()}else $("dlg").close()}},x)))),
+  h("label",{},"Reason to avoid",why),h("label",{},"Your notes",note),h("button",{onclick:()=>{save();$("dlg").close();go({mode:"compare",cmp:[n,...ui.cmp.filter(x=>x!==n)].slice(0,3)})}},"Compare this team"))}
+function board(){
+ const all=ev().teams.map(t=>t.n),p=all.filter(n=>P(n).seq>0).sort((a,b)=>P(a).seq-P(b).seq||a-b).slice(0,16),rk=ev().teams.filter(t=>t.rank).sort((a,b)=>a.rank-b.rank).map(t=>t.n);
+ const r1=new Set(p.slice(0,8)),caps=rk.filter(n=>!r1.has(n)).slice(0,8),ranked=caps.length===8,turn=p.length<8?p.length:p.length<16?15-p.length:-1,taken=new Set(p);
+ if(ranked)(p.length>=8?caps:caps.slice(0,p.length+1)).forEach(c=>taken.add(c));
+ return{p,ranked,turn,taken,al:Array.from({length:8},(_,i)=>[caps[i],p[i],p[15-i]])}}
+function selection(){
+ const B=board(),ours=B.al.findIndex(a=>a.includes(us)),box=h("div"),q=h("input",{id:"sq",type:"search",placeholder:"Find a team by number or name","aria-label":"Find a team"});
+ const order=(B.p.length>=8?["second","first","","dnp"]:["first","second","","dnp"]).flatMap(l=>listOf(l)).concat(T(us)?[us]:[]).filter(n=>!B.taken.has(n));
+ const pick=n=>{setP(n,{seq:Math.max(0,...B.p.map(x=>P(x).seq))+1});toast(n+" picked",()=>setP(n,{seq:0}))};
+ const draw=()=>{const w=q.value.trim().toLowerCase(),a=order.filter(n=>!w||(n+" "+nameOf(n)).toLowerCase().includes(w));box.replaceChildren(...a.map(n=>{const x=P(n);return h("div",{className:"row"},h("button",{className:"b",onclick:()=>teamSheet(n)},n+" "+nameOf(n),h("small",{className:x.list==="dnp"?"red":""},n===us?"Your team":x.list==="dnp"?"Avoid"+(x.reason?": "+x.reason:""):LN[x.list]+". "+facts(n)),x.out?h("small",{className:"red"},"Declined, can't be picked again"):""),
+   n!==us?h("button",{onclick:()=>setP(n,{out:!x.out})},x.out?"Undo decline":"Declined"):"",h("button",{className:"main",disabled:B.turn<0||x.out,onclick:()=>pick(n)},"Picked"))}));if(!a.length)box.append(h("p",{className:"dim"},"No available team matches."))};q.oninput=draw;draw();
+ return h("div",{className:"two"},h("section",{className:"card"},h("div",{className:"hd"},h("h2",{},B.turn<0?"All picks made":`Alliance ${B.turn+1} is choosing`),h("button",{disabled:!B.p.length,onclick:()=>{const n=B.p[B.p.length-1];setP(n,{seq:0});toast("Took back "+n)}},"Undo pick")),
+   B.ranked?"":h("p",{className:"dim"},"Captains show here once this event has rankings. You can still mark picks."),ours>=0?h("p",{className:"go"},`You're on alliance ${ours+1}.`):"",
+   B.al.map((a,i)=>h("div",{className:"al"+(i===B.turn?" now":"")},h("b",{},String(i+1)),a.map((n,j)=>h("span",{className:n===us?"us":j?"":"c",title:n?nameOf(n):""},n?String(n):"–")))),
+   h("button",{className:"bad",disabled:!ev().teams.some(t=>P(t.n).seq||P(t.n).out),onclick:()=>{const old=ev().teams.map(t=>P(t.n)).filter(x=>x.seq||x.out);old.forEach(x=>put("hubpicks",pid(x.team),{...x,seq:0,out:false}));toast("Board cleared",()=>old.forEach(x=>put("hubpicks",pid(x.team),x)))}},"Start over")),
+  h("section",{className:"card"},h("h2",{},"Still available"),h("p",{className:"dim"},"In your pick list order. Tap Picked as each team is called."),q,box))}
+function compare(){
+ const all=ev().teams.map(t=>t.n).sort((a,b)=>a-b),c=[0,1,2].map(i=>all.includes(ui.cmp[i])?ui.cmp[i]:0),sel=[...new Set(c.filter(Boolean))],col=["#22cfa0","#5ab2ff","#ffc83d"];
+ const M=[["Average points",n=>T(n).avg],["Average auto",n=>T(n).auto],["Scouted auto points",n=>num(scout(n)?.au)],["Scouted teleop points",n=>num(scout(n)?.te)],["Driving, out of 5",n=>num(scout(n)?.v),5],["Defense, out of 5",n=>num(scout(n)?.d),5],["Endgame, out of 5",n=>num(scout(n)?.e),5]];
+ const show=M.map(([l,g,m])=>[l,sel.map(g),m]).filter(x=>x[1].some(v=>v!==null&&v!==undefined));
+ return[h("section",{className:"card"},h("h2",{},"Compare teams"),h("div",{className:"two",style:"grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"},c.map((v,i)=>h("select",{id:"c"+i,"aria-label":"Team "+(i+1),onchange:e=>{const a=[...c];a[i]=+e.target.value;e.target.blur();go({cmp:a})}},h("option",{value:0},"Team"),all.map(n=>h("option",{value:n,selected:n===v},String(n)))))),sel.length?"":h("p",{className:"dim"},"Choose two or three teams to see them side by side.")),
+  sel.length?h("div",{className:"two"},show.map(([l,v,m])=>h("section",{className:"card"},h("b",{},l),v.map((x,i)=>h("div",{className:"cmp"},h("span",{},String(sel[i])),h("div",{className:"track"},h("i",{style:`width:${Math.max(0,Math.min(100,(x||0)/(m||Math.max(1,...v.map(y=>y||0)))*100))}%;--c:${col[i]}`})),h("span",{},f1(x)))))),
+   sel.map(n=>{const s=scout(n),p=P(n);return h("section",{className:"card"},h("div",{className:"hd"},h("b",{},n+" "+nameOf(n)),h("button",{onclick:()=>teamSheet(n)},"Open")),h("p",{className:p.list==="dnp"?"red":"dim"},LN[p.list]+(p.list==="dnp"&&p.reason?": "+p.reason:"")+(T(n).rank?". Rank "+T(n).rank+", "+T(n).rec:"")),s?h("p",{className:"dim"},plural(s.broke,"breakdown")+" and "+plural(s.noshow,"no-show")+" in "+plural(s.n,"rating")):"",p.note?h("p",{},p.note):"",s?.notes?.map(x=>h("p",{className:"dim"},txt(x))))})):""]}
+function picks(){
+ if(!ev()||!ev().teams.length)return h("section",{className:"card"},h("h2",{},"Choose an event to start"),h("p",{className:"dim"},"The pick list needs the event's teams."),h("button",{className:"main",onclick:setup},"Open setup"));
+ const top=seg("mode",[["rank","Rank"],["live","Selection"],["compare","Compare"]]);
+ if(ui.mode==="live")return[top,selection()];if(ui.mode==="compare")return[top,...compare()];
+ const l=ui.picks,a=listOf(l),box=h("div");
+ a.forEach((n,i)=>{const p=P(n),r=h("div",{className:"row"});
+  if(l&&l!=="dnp"){const g=h("button",{className:"sq grip","aria-label":`Move ${n}. Drag, or use the up and down arrow keys`},"≡");g.onpointerdown=e=>{e.preventDefault();dragRow(e,n,r)};g.onkeydown=e=>{const d=e.key==="ArrowUp"?-1:e.key==="ArrowDown"?1:0;if(d&&i+d>=0&&i+d<a.length){e.preventDefault();place(n,i+d);$("page").querySelectorAll(".grip")[i+d]?.focus()}};r.append(h("span",{className:"num"},String(i+1)),g)}
+  r.append(h("button",{className:"b",onclick:()=>teamSheet(n)},n+" "+nameOf(n),h("small",{className:l==="dnp"?"red":""},l==="dnp"?p.reason||"No reason yet. Tap to add one":facts(n)),p.note?h("small",{},p.note):""));
+  if(!l)r.append(h("button",{onclick:()=>move(n,"first"),"aria-label":"Put "+n+" on 1st pick list"},"1st"),h("button",{onclick:()=>move(n,"second"),"aria-label":"Put "+n+" on 2nd pick list"},"2nd"));box.append(r)});
+ return[top,h("section",{className:"card"},h("div",{className:"hd"},h("h2",{},LN[l]),h("span",{className:"dim"},plural(a.length,"team"))),seg("picks",LISTS),
+  a.length?box:h("p",{className:"dim"},l==="dnp"?"No teams to avoid. Open any team and tap Avoid to add one with a reason.":l?"Nothing here yet. Open Unsorted and tap 1st or 2nd to add teams, then drag them into order.":"Every team is on a list."))]}
+
+// ---- Build
+const SUBS=["Mechanical","Electrical","Programming","Design","Drive team","Business"],subs=()=>[...new Set([...SUBS,...[...S.hubtasks.values(),...S.hubparts.values()].map(x=>x.sub)])].filter(Boolean);
+FORMS.hubtasks={name:"task",need:"title",why:"Say what needs doing.",fields:[["title","What needs doing"],["sub","Subteam","text",subs],["due","Due","date"],["who","Who"],["status","Status","select",()=>[["todo","To do"],["doing","Working on it"],["done","Done"]]],["note","Notes","area"]]};
+FORMS.hubparts={name:"part",need:"name",why:"Give the part a name.",fields:[["name","Part"],["qty","How many","number"],["cost","Cost each, in dollars","number"],["vendor","Where from","text",()=>["AndyMark","REV Robotics","WCP","CTRE","McMaster-Carr","Amazon"]],["link","Link"],["sub","Subteam","text",subs],["due","Needed by","date"],["status","Status","select",()=>[["need","Need to order"],["ordered","Ordered"],["here","Arrived"]]]]};
+function goal(){const g=meta("goal")||{},n=h("input",{id:"g-name",value:txt(g.name,60),placeholder:"First competition"}),d=h("input",{id:"g-date",type:"date",value:dt(g.date)}),m=h("p",{className:"red",role:"alert"});
+ sheet("Count down to",h("label",{},"What",n),h("label",{},"Date",d),m,h("button",{className:"main",onclick:()=>{if(!d.value)return m.textContent="Choose a date.";put("hubmeta","goal",{json:JSON.stringify({name:n.value.trim()||"First competition",date:d.value})});$("dlg").close()}},"Save"))}
+const dueText=(x,done)=>!x.due?"":done?"Due "+nice(x.due):away(x.due)<0?plural(-away(x.due),"day")+" late":away(x.due)===0?"Due today":away(x.due)===1?"Due tomorrow":"Due "+nice(x.due);
+function build(){
+ const all=[...S.hubtasks],parts=[...S.hubparts],g=meta("goal"),open=all.filter(([,t])=>t.status!=="done"),late=open.filter(([,t])=>t.due&&away(t.due)<0),fs=ui.sub,hit=([,x])=>!fs||x.sub===fs,by=(a,b)=>(a[1].due||"9999").localeCompare(b[1].due||"9999")||a[0].localeCompare(b[0]);
+ const used=subs().filter(s=>all.some(([,t])=>t.sub===s));
+ const left=g&&dt(g.date)?away(g.date):null;
+ const head=h("section",{className:"card"},h("div",{className:"hd"},left!==null?h("div",{},h("div",{className:"big"},left<0?"Done":left===0?"Today":plural(left,"day")),h("p",{className:"dim"},(left>0?"until ":"")+txt(g.name,60)+", "+nice(g.date))):h("p",{},"Add your first competition to see how many days are left."),h("button",{onclick:goal},left!==null?"Change":"Set date")),
+  all.length?h("p",{},h("b",{},`${all.length-open.length} of ${plural(all.length,"task")} done`),late.length?h("b",{className:"red"},`, ${late.length} late`):""):"",
+  used.map(s=>{const a=all.filter(([,t])=>t.sub===s),d=a.filter(([,t])=>t.status==="done").length;return h("div",{className:"cmp",style:"grid-template-columns:104px minmax(0,1fr) 44px"},h("span",{style:"font-size:14px"},s),h("div",{className:"track"},h("i",{style:`width:${d/a.length*100}%`})),h("span",{},d+"/"+a.length))}));
+ const filter=h("select",{id:"subf","aria-label":"Subteam",onchange:e=>{e.target.blur();go({sub:e.target.value})}},h("option",{value:""},"All subteams"),subs().map(s=>h("option",{value:s,selected:s===fs},s)));
+ const tools=k=>h("div",{className:"bar"},h("div",{className:"x"},filter),h("button",{className:"main",onclick:()=>edit(k,"",{sub:fs,...(k==="hubparts"?{qty:1}:{})})},k==="hubtasks"?"Add task":"Add part"));
+ if(ui.build==="parts"){
+  const a=parts.filter(hit).sort(by),next={need:["ordered","Mark ordered"],ordered:["here","Mark arrived"]},cost=a.reduce((n,[,p])=>n+(p.cost||0)*p.qty,0);
+  return[head,seg("build",[["tasks","Tasks"],["parts","Parts"]]),h("section",{className:"card"},tools("hubparts"),cost?h("p",{className:"dim"},"Total cost $"+cost.toFixed(2)):"",
+   [["need","Need to order"],["ordered","Ordered"],["here","Arrived"]].map(([s,l])=>{const b=a.filter(([,p])=>p.status===s);return b.length?h("div",{},h("h2",{style:"margin:6px 0"},l+" ("+b.length+")"),b.map(([id,p])=>h("div",{className:"row"},h("button",{className:"b",onclick:()=>edit("hubparts",id,p)},p.qty+" × "+p.name,h("small",{className:s!=="here"&&p.due&&away(p.due)<0?"red":""},[p.vendor,p.sub,dueText(p,s==="here"),p.cost?"$"+(p.cost*p.qty).toFixed(2):""].filter(Boolean).join(", "))),/^https:\/\//.test(p.link)?h("a",{href:p.link,target:"_blank",rel:"noopener"},"Link"):"",next[s]?h("button",{onclick:()=>{put("hubparts",id,{...p,status:next[s][0]});toast(p.name+" moved",()=>put("hubparts",id,p))}},next[s][1]):""))):""}),
+   a.length?"":h("p",{className:"dim"},"No parts here yet. Add what you need to order, and move it along as it ships."))]}
+ const T2=all.filter(hit).sort(by),groups=[["Late",t=>t.due&&away(t.due)<0],["Next 7 days",t=>t.due&&away(t.due)>=0&&away(t.due)<=7],["Later",t=>t.due&&away(t.due)>7],["No date",t=>!t.due]],step={todo:"doing",doing:"done",done:"todo"},word={todo:"To do",doing:"Working on it",done:"Done"};
+ const line=([id,t])=>h("div",{className:"row"},h("button",{className:"ck "+t.status,"aria-label":`${t.title}: ${word[t.status]}. Change to ${word[step[t.status]]}`,onclick:()=>{const s=step[t.status];put("hubtasks",id,{...t,status:s,done:s==="done"?day():""});toast(word[s],()=>put("hubtasks",id,t))}}),h("button",{className:"b",onclick:()=>edit("hubtasks",id,t)},h("span",{className:t.status==="done"?"is-done":""},t.title),h("small",{className:t.status!=="done"&&t.due&&away(t.due)<0?"red":""},[t.status==="doing"?"Working on it":"",t.sub,t.who,dueText(t,t.status==="done")].filter(Boolean).join(", "))));
+ const done=T2.filter(([,t])=>t.status==="done").reverse();
+ return[head,seg("build",[["tasks","Tasks"],["parts","Parts"]]),h("section",{className:"card"},tools("hubtasks"),groups.map(([l,f])=>{const a=T2.filter(([,t])=>t.status!=="done"&&f(t));return a.length?h("div",{},h("h2",{className:l==="Late"?"red":"",style:"margin:6px 0"},l),a.map(line)):""}),
+  T2.length?h("p",{className:"dim"},"Tap a box once for working on it, twice for done."):h("p",{className:"dim"},"No tasks here yet. Add the first one with a subteam and a due date."),done.length?h("details",{open:!!ui.dn,ontoggle:e=>{ui.dn=e.target.open;keep("hub-ui",ui)}},h("summary",{style:"font-weight:600;padding:10px 0;cursor:pointer"},"Done ("+done.length+")"),done.map(line)):"")]}
+
+// ---- Practice. The clock counts only while running, so a breakdown never ruins a cycle time.
+let run=load("hub-run",null);
+const keepRun=()=>keep("hub-run",run),act=()=>run?run.acc+(run.since?Date.now()-run.since:0):0,mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const drivers=()=>[...new Set([...S.hubruns.values()].map(r=>r.driver).filter(Boolean))].sort();
+FORMS.hubruns={name:"session",need:"driver",why:"Say who drove.",fields:[["driver","Driver","text",drivers],["date","Date","date"],["note","Notes","area"]],top:r=>h("div",{},h("p",{},`${plural(r.cycles.length,"cycle")}, ${f1(mean(r.cycles))}s average, best ${r.cycles.length?f1(Math.min(...r.cycles)):"–"}s, ${plural(r.oks.filter(x=>!x).length,"miss").replace("misss","misses")}`),r.broke.map(b=>h("div",{className:"row"},h("span",{className:"red",style:"flex:1"},b),h("button",{onclick:()=>edit("hubtasks","",{title:"Fix: "+b,sub:"Mechanical",note:"From practice on "+nice(r.date)})},"Make a task"))))};
+const acc=r=>r.oks.length?r.oks.filter(Boolean).length/r.oks.length*100:null;
+function recorder(){
+ if(!run){const d=h("input",{id:"driver",list:"drv",placeholder:"Driver's name",value:raw("hub-driver")});
+  return h("section",{className:"card"},h("h2",{},"Record a practice"),h("label",{},"Who's driving?",d,h("datalist",{id:"drv"},drivers().map(x=>h("option",{value:x})))),h("button",{className:"main",onclick:()=>{const v=d.value.trim();if(!v){toast("Enter the driver's name first");return d.focus()}try{localStorage.setItem("hub-driver",v)}catch{}run={driver:v,acc:0,since:Date.now(),mark:0,cycles:[],oks:[],broke:[]};keepRun();render()}},"Start"),h("p",{className:"dim"},"Tap Scored or Missed at the end of each cycle. The app times the rest."))}
+ const lap=ok=>{const t=act();run.cycles.push(Math.round((t-run.mark)/100)/10);run.oks.push(ok);run.last=run.mark;run.mark=t;keepRun();render()},pause=()=>{run.acc=act();run.since=0;keepRun()},go2=()=>{run.since=Date.now();keepRun();render()};
+ return h("section",{className:"card"},h("div",{className:"hd"},h("h2",{},run.driver+" is driving"),h("span",{className:"dim",id:"tot"},mmss(act())+" total")),h("div",{className:"big",id:"clk",style:"font-size:64px;text-align:center"},f1((act()-run.mark)/1000)),
+  run.since?h("div",{className:"rec"},h("button",{className:"main",onclick:()=>lap(1)},"Scored"),h("button",{className:"miss",onclick:()=>lap(0)},"Missed")):h("button",{className:"main",style:"min-height:96px;font-size:20px",onclick:go2},"Resume"),
+  h("p",{style:"text-align:center"},run.cycles.length?`${plural(run.cycles.length,"cycle")}, ${f1(mean(run.cycles))}s average, ${Math.round(acc(run))}% scored`:"No cycles yet"),
+  h("div",{className:"bar"},h("button",{className:"x",disabled:!run.cycles.length,onclick:()=>{run.cycles.pop();run.oks.pop();run.mark=run.last??run.mark;run.last=undefined;keepRun();render();toast("Last cycle removed")}},"Undo"),run.since?h("button",{className:"x",onclick:()=>{pause();render()}},"Pause"):"",h("button",{className:"x bad",onclick:()=>{pause();render();const i=h("input",{id:"b-what",placeholder:"Such as: intake chain came off"});sheet("What broke?",h("p",{className:"dim"},"The clock is paused."),i,h("button",{className:"main",onclick:()=>{run.broke.push(i.value.trim()||"Breakdown");keepRun();$("dlg").close();render()}},"Save breakdown"));i.focus()}},"Breakdown")),
+  run.broke.map(b=>h("p",{className:"red"},b)),
+  h("div",{className:"bar"},h("button",{className:"main x",onclick:()=>{const secs=Math.round(act()/1000);if(!run.cycles.length&&!run.broke.length){run=null;keepRun();toast("Nothing recorded, so nothing saved");return render()}const r=run;run=null;keepRun();put("hubruns",newId(),{date:day(),at:Date.now(),driver:r.driver,secs,cycles:r.cycles,oks:r.oks,broke:r.broke});toast("Practice saved")}},"Finish and save"),h("button",{onclick:()=>{pause();const old=run;run=null;keepRun();render();toast("Practice thrown away",()=>{run=old;keepRun();render()})}},"Discard")))}
+function practice(){
+ const all=[...S.hubruns].sort((a,b)=>a[1].date.localeCompare(b[1].date)||a[1].at-b[1].at),dv=drivers(),fd=dv.includes(ui.drv)?ui.drv:"",a=all.filter(([,r])=>!fd||r.driver===fd),c=a.filter(([,r])=>r.cycles.length).slice(-10),mx=Math.max(1,...c.map(([,r])=>mean(r.cycles)));
+ const L=c[c.length-1]?.[1],V=c[c.length-2]?.[1],dd=L&&V?mean(V.cycles)-mean(L.cycles):null;
+ return[recorder(),h("section",{className:"card"},h("div",{className:"hd"},h("h2",{},"Progress"),dv.length>1?h("div",{style:"width:170px"},h("select",{id:"drvf","aria-label":"Driver",onchange:e=>{e.target.blur();go({drv:e.target.value})}},h("option",{value:""},"All drivers"),dv.map(d=>h("option",{value:d,selected:d===fd},d)))):""),
+  L?h("div",{},h("div",{className:"big"},f1(mean(L.cycles))+"s"),h("p",{className:"dim"},"Average cycle in the latest session, "+(dd===null?"the first one recorded.":Math.abs(dd)<.05?"the same as the one before.":f1(Math.abs(dd))+(dd>0?"s faster":"s slower")+" than the one before."))):h("p",{className:"dim"},"Record a practice and each session's cycle time and accuracy will show here."),
+  c.map(([id,r])=>h("div",{className:"cmp",style:"grid-template-columns:88px minmax(0,1fr) 104px"},h("span",{style:"font-size:14px"},nice(r.date).replace(/^\w+,? /,"")+(fd?"":" "+r.driver)),h("div",{className:"track"},h("i",{style:`width:${mean(r.cycles)/mx*100}%`})),h("span",{style:"font-size:14px"},f1(mean(r.cycles))+"s, "+Math.round(acc(r))+"%"))),c.length?h("p",{className:"dim"},"Shorter bars are faster. The percent is how many cycles scored."):""),
+  a.length?h("section",{className:"card"},h("h2",{},"Sessions"),h("div",{},a.slice().reverse().map(([id,r])=>h("div",{className:"row"},h("button",{className:"b",onclick:()=>edit("hubruns",id,r)},nice(r.date)+", "+r.driver,h("small",{},`${plural(r.cycles.length,"cycle")} in ${mmss(r.secs*1000)}`+(r.note?". "+r.note:"")),r.broke.length?h("small",{className:"red"},r.broke.join(", ")):""))))):""]}
+setInterval(()=>{if(run?.since&&$("clk")){$("clk").textContent=f1((act()-run.mark)/1000);$("tot").textContent=mmss(act())+" total"}},100);
+
+// ---- Setup
+let tkey=raw("tbakey");
+async function tba(p){let r;try{r=await fetch("https://www.thebluealliance.com/api/v3/"+p+"?X-TBA-Auth-Key="+encodeURIComponent(tkey))}catch{throw Error("Couldn't reach The Blue Alliance. Check your internet.")}if(r.status===401)throw Error("The Blue Alliance didn't accept that key.");if(!r.ok)throw Error("The Blue Alliance answered with error "+r.status+".");return r.json()}
+const n3=k=>parseInt(String(k).replace(/^frc/,""),10);
+async function getEvent(e){const p="event/"+e.key,[ts,rk]=await Promise.all([tba(p+"/teams/simple"),tba(p+"/rankings").catch(()=>null)]),cols=(rk?.sort_order_info||[]).map(c=>String(c.name)),au=cols.findIndex(c=>/auto/i.test(c)),av=cols.findIndex(c=>/match|avg.*(score|points)/i.test(c)),R=new Map((rk?.rankings||[]).map(r=>[n3(r.team_key),r]));
+ return{key:e.key,name:e.name,short:e.short_name||e.short||e.name,teams:ts.map(t=>{const r=R.get(t.team_number),w=r?.record;return{n:t.team_number,name:t.nickname,rank:r?.rank,rec:w?`${w.wins}-${w.losses}-${w.ties}`:"",avg:r?.sort_orders?.[av],auto:r?.sort_orders?.[au]}})}}
+const useEvent=e=>{put("hubmeta","event",{json:JSON.stringify(cleanEv(e))});toast("Using "+(e.short||e.name))};
+function setup(){
+ const e=ev(),msg=h("p",{className:"dim",role:"status"}),tn=h("input",{id:"s-us",inputMode:"numeric",value:us,onchange:x=>{const v=+x.target.value;if(Number.isInteger(v)&&v>0){us=v;keep("mm-team",String(v));render()}}});
+ const box=h("div",{style:"display:grid;gap:8px"}),hand=h("textarea",{id:"s-hand",rows:4,placeholder:"254 The Cheesy Poofs\n1678 Citrus Circuits"}),paste=h("textarea",{id:"s-sc",rows:3,placeholder:"Paste the text here"});
+ if(INSIDE)box.append(h("p",{className:"dim"},"Pages inside Claude can't reach The Blue Alliance. On your own website, this app can search every event and refresh rankings. Here, type or paste your teams below."));
+ else if(!tkey){const k=h("input",{id:"s-key",type:"password",autocomplete:"off"});box.append(h("label",{},"Blue Alliance read key",k),h("p",{className:"dim"},"Free under Read API Keys on ",h("a",{href:"https://www.thebluealliance.com/account",target:"_blank",rel:"noopener"},"your account page"),"."),h("button",{onclick:async()=>{tkey=k.value.trim();msg.textContent="Checking";try{await tba("status");localStorage.setItem("tbakey",tkey);setup()}catch(x){tkey="";msg.textContent=x.message}}},"Connect"))}
+ else{let evs=[];const y=h("input",{id:"s-year",type:"number",value:new Date().getFullYear(),"aria-label":"Season"}),q=h("input",{id:"s-q",type:"search",placeholder:"Search events","aria-label":"Search events"}),l=h("div");
+  const draw=()=>{const w=q.value.toLowerCase().trim();l.replaceChildren(...evs.filter(v=>!w?v.ours:`${v.name} ${v.city} ${v.state_prov} ${v.key}`.toLowerCase().includes(w)).slice(0,30).map(v=>h("div",{className:"row"},h("button",{className:"b",onclick:async()=>{msg.textContent="Loading "+v.name;try{useEvent(await getEvent(v));$("dlg").close()}catch(x){msg.textContent=x.message}}},v.name,h("small",{},[v.city,v.state_prov,v.start_date].filter(Boolean).join(", "))))))};
+  const get=async()=>{msg.textContent="Loading events";try{const[a,o]=await Promise.all([tba(`events/${+y.value}/simple`),tba(`team/frc${us}/events/${+y.value}/simple`).catch(()=>[])]),s=new Set(o.map(v=>v.key));evs=a.map(v=>({...v,ours:s.has(v.key)}));msg.textContent=s.size?"":"Your team has no "+y.value+" events listed yet. Search for one.";draw()}catch(x){msg.textContent=x.message}};y.onchange=get;q.oninput=draw;get();
+  box.append(e&&/^\d{4}/.test(e.key)?h("button",{onclick:async()=>{msg.textContent="Refreshing";try{useEvent(await getEvent(e));msg.textContent="Rankings are up to date."}catch(x){msg.textContent=x.message}}},"Refresh rankings"):"",y,q,l,h("button",{onclick:()=>{tkey="";try{localStorage.removeItem("tbakey")}catch{}setup()}},"Change key"))}
+ const code=h("input",{id:"s-code",inputMode:"numeric",maxLength:6,placeholder:"6-digit code"});
+ const join=(c,fresh)=>{if(!/^\d{6}$/.test(c))return msg.textContent="Enter the 6-digit code.";
+  try{if(!CODE)for(const k of KINDS){if(!fresh&&(k==="hubpicks"||k==="hubmeta"))continue;const old=Object.fromEntries(S[k]);keep("hub-"+c+"-"+k,{...load("hub-"+c+"-"+k,{}),...old});keep("hub-"+c+"-"+k+"-wait",Object.fromEntries(Object.keys(old).map(i=>[i,newId()])))}
+   localStorage.setItem("teamcode",c);location.reload()}catch{msg.textContent="This browser can't save, so it can't join."}};
+ sheet("Setup",h("label",{},"Your team number",tn),h("div",{},h("b",{},"Event"),h("p",{className:"dim"},e?`${e.name}, ${plural(e.teams.length,"team")}`:"None chosen")),box,msg,
+  h("details",{},h("summary",{style:"font-weight:600;padding:8px 0;cursor:pointer"},"Type in teams instead"),h("div",{style:"display:grid;gap:8px"},h("p",{className:"dim"},"One team per line: number, then name. This starts a new pick list."),hand,h("button",{onclick:()=>{const seen=new Set(),t=hand.value.split("\n").map(x=>x.trim().match(/^(\d{1,5})[\s,:-]*(.*)$/)).filter(m=>m&&+m[1]&&!seen.has(m[1])&&seen.add(m[1])).map(m=>({n:+m[1],name:m[2]}));if(!t.length)return toast("Put a team number first on each line");useEvent({key:"custom-"+newId(),name:"Our event",teams:t});$("dlg").close()}},"Use these teams"))),
+  h("details",{},h("summary",{style:"font-weight:600;padding:8px 0;cursor:pointer"},"Bring in Scout Ratings"),h("div",{style:"display:grid;gap:8px"},h("p",{className:"dim"},INSIDE?"In Scout Ratings, open its share tab, tap Copy, and paste here.":"With the same team code, ratings arrive by themselves. To bring them in by hand, open Share in Scout Ratings, tap Copy, and paste here."),paste,h("button",{onclick:()=>{try{const a=JSON.parse(paste.value);if(!Array.isArray(a))throw 0;const d=digest(a),c=Object.keys(d).length;if(!c)return toast("There are no ratings in that text");put("hubmeta","scout",{json:JSON.stringify(d)});$("dlg").close();toast("Added ratings for "+plural(c,"team"))}catch{toast("That text is incomplete. Copy all of it and try again.")}}},"Add ratings"))),
+  INSIDE?"":h("div",{style:"display:grid;gap:8px"},h("b",{},CODE?"Team code "+CODE:"Share with your team"),h("p",{className:"dim"},CODE?"Everyone who enters this code sees the same lists.":"Use the same 6-digit code as Scout Ratings."),CODE?h("button",{onclick:()=>{try{localStorage.removeItem("teamcode")}catch{}location.reload()}},"Leave team on this device"):h("div",{className:"bar"},h("div",{className:"x"},code),h("button",{className:"main",onclick:()=>join(code.value.trim())},"Join"),h("button",{onclick:()=>join(String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000),true)},"New team"))))}
+$("setup").onclick=setup;
+
+// ---- Frame
+const NAV=[["picks","Picks","M4 6h10M4 12h10M4 18h6M17 14l2 2 4-5"],["build","Build","M14 6a4 4 0 005 5l-9 9a2.100 2.100 0 01-3-3l9-9a4 4 0 01-2-2zM4 4l5 5"],["practice","Practice","M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l3 2M9 2h6"]];
+function render(){
+ if(hold){stale=true;return}stale=false;
+ const n=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ $("nav").replaceChildren(...NAV.map(([k,l,d])=>{const s=n.cloneNode();s.setAttribute("viewBox","0 0 24 24");const p=document.createElementNS(s.namespaceURI,"path");p.setAttribute("d",d);s.append(p);return h("button",{role:"tab","aria-selected":String(ui.tab===k),onclick:()=>{go({tab:k});scrollTo(0,0)}},s,l)}));
+ const v=ui.tab==="build"?build():ui.tab==="practice"?practice():picks();$("page").replaceChildren(...[v].flat().filter(Boolean));state()}
+async function boot(d){
+ if(!INSIDE)base=cleanEv(load("mm-event",null));
+ render();
+ if(!base)try{base=cleanEv(await(await fetch("./event-2026mifen.json")).json());later()}catch{}
+ if(d?.kind&&FORMS[d.kind])edit(d.kind,d.id,d.v,d.fill);
+ connect()}
+window.claude?.hot?.snapshot?.(()=>draft?draft():{});
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
+}
+if(!window.claude&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>
